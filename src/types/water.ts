@@ -82,6 +82,35 @@ export interface BlockOption {
   }>;
 }
 
+export interface JalBoardMetrics {
+  zoneLabel: LocalizedText;
+  waterSupplyMld: number;
+  demandMld: number;
+  pipedCoveragePct: number;
+  unaccountedWaterPct: number;
+  treatmentSource: LocalizedText;
+  supplySchedule: LocalizedText;
+  tankerDependence: 'low' | 'moderate' | 'high';
+  stpReuseNote: LocalizedText;
+  rwhMandateNote: LocalizedText;
+  primaryChallenge: LocalizedText;
+  helpline: string;
+  isDemo: boolean;
+}
+
+export interface TankerScheduleEntry {
+  id: string;
+  zoneId: 'dl-dwarka' | 'dl-south' | 'dl-north' | 'dl-new-delhi';
+  locality: LocalizedText;
+  pipedMorning: LocalizedText;
+  pipedEvening: LocalizedText;
+  pressureLevel: 'steady' | 'moderate' | 'low';
+  tankerWindow: LocalizedText;
+  tankerPoint: LocalizedText;
+  fillingStation: LocalizedText;
+  tankerStatus: 'scheduled' | 'on_demand' | 'limited';
+}
+
 export interface LocationProfile {
   id: string;
   state: LocalizedText;
@@ -122,6 +151,7 @@ export interface LocationProfile {
     municipalNote: LocalizedText;
     industrialNote: LocalizedText;
   };
+  jalBoardMetrics?: JalBoardMetrics;
   dataProvenance: DataProvenance[];
 }
 

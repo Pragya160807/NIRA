@@ -41,7 +41,8 @@ export const HomePage: React.FC = () => {
         loc.district.en.toLowerCase().includes(q) ||
         loc.district.hi.toLowerCase().includes(q) ||
         loc.state.en.toLowerCase().includes(q) ||
-        loc.state.hi.toLowerCase().includes(q)
+        loc.state.hi.toLowerCase().includes(q) ||
+        (loc.jalBoardMetrics && ('jal board'.includes(q) || 'djb'.includes(q)))
       ) {
         list.push({
           label: `${loc.district[language]}, ${loc.state[language]}`,
@@ -58,9 +59,19 @@ export const HomePage: React.FC = () => {
             blockId: blk.id,
           });
         }
+        for (const vil of blk.villages) {
+          if (vil.name.en.toLowerCase().includes(q) || vil.name.hi.toLowerCase().includes(q)) {
+            list.push({
+              label: `${vil.name[language]} (${loc.district[language]})`,
+              sub: `${blk.name[language]}, ${loc.state[language]}`,
+              locId: loc.id,
+              blockId: blk.id,
+            });
+          }
+        }
       }
     }
-    return list.slice(0, 6);
+    return list.slice(0, 8);
   }, [searchQuery, language]);
 
   const previewLayers = useMemo(

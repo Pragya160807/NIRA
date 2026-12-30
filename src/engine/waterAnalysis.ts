@@ -287,10 +287,17 @@ export function analyseLocationWater(loc: LocationProfile): WaterAnalysisResult 
               hi: 'कुल जल उपलब्धता अपेक्षाकृत सुरक्षित है—अब निकासी, गुणवत्ता और सूखे महीनों के भंडारण पर ध्यान दें।',
             };
 
-  const overviewParagraph: LocalizedText = {
-    en: `${loc.district.en} receives around ${loc.rainfall.normalAnnualMm} mm of rain in a normal year, with ${loc.rainfall.monsoonSharePct}% arriving during the monsoon. Reference indicators classify groundwater as ${formatStressLabel(loc.groundwater.stressCategory).en.toLowerCase()} (estimated ${loc.groundwater.extractionStagePct}% extraction stage), while agriculture accounts for roughly ${loc.demand.agricultureSharePct}% of total demand. These are district-level demonstration indicators meant to guide calm local conversations—not exact village readings.`,
-    hi: `${loc.district.hi} में सामान्यतः लगभग ${loc.rainfall.normalAnnualMm} मिमी वार्षिक वर्षा होती है, जिसका ${loc.rainfall.monsoonSharePct}% मानसून के दौरान बरसता है। संदर्भ संकेतकों के अनुसार भूजल स्थिति '${formatStressLabel(loc.groundwater.stressCategory).hi}' श्रेणी में है (अनुमानित निकासी ${loc.groundwater.extractionStagePct}%), और कुल जल माँग का लगभग ${loc.demand.agricultureSharePct}% कृषि में उपयोग होता है। ये ज़िला-स्तरीय प्रदर्शन संकेतक हैं, गाँव के सटीक माप नहीं।`,
-  };
+  const isUrban = Boolean(loc.jalBoardMetrics) || loc.demand.domesticSharePct >= 65;
+
+  const overviewParagraph: LocalizedText = isUrban && loc.jalBoardMetrics
+    ? {
+        en: `${loc.district.en} receives around ${loc.rainfall.normalAnnualMm} mm of rain annually (${loc.rainfall.monsoonSharePct}% during monsoon). Reference indicators classify groundwater as ${formatStressLabel(loc.groundwater.stressCategory).en.toLowerCase()} (~${loc.groundwater.extractionStagePct}% extraction), while domestic supply represents ${loc.demand.domesticSharePct}% of total demand. Under ${loc.jalBoardMetrics.zoneLabel.en}, supply is roughly ${loc.jalBoardMetrics.waterSupplyMld} MLD against ${loc.jalBoardMetrics.demandMld} MLD estimated demand (${loc.jalBoardMetrics.pipedCoveragePct}% piped coverage, reference demonstration metrics).`,
+        hi: `${loc.district.hi} में सामान्यतः लगभग ${loc.rainfall.normalAnnualMm} मिमी वार्षिक वर्षा होती है (${loc.rainfall.monsoonSharePct}% मानसून में)। संदर्भ संकेतकों के अनुसार भूजल '${formatStressLabel(loc.groundwater.stressCategory).hi}' श्रेणी में है (~${loc.groundwater.extractionStagePct}% निकासी) और कुल माँग का ${loc.demand.domesticSharePct}% घरेलू उपयोग है। ${loc.jalBoardMetrics.zoneLabel.hi} के प्रदर्शन संकेतकों में लगभग ${loc.jalBoardMetrics.waterSupplyMld} MLD आपूर्ति बनाम ${loc.jalBoardMetrics.demandMld} MLD माँग (${loc.jalBoardMetrics.pipedCoveragePct}% पाइपलाइन कवरेज) दर्ज है।`,
+      }
+    : {
+        en: `${loc.district.en} receives around ${loc.rainfall.normalAnnualMm} mm of rain in a normal year, with ${loc.rainfall.monsoonSharePct}% arriving during the monsoon. Reference indicators classify groundwater as ${formatStressLabel(loc.groundwater.stressCategory).en.toLowerCase()} (estimated ${loc.groundwater.extractionStagePct}% extraction stage), while agriculture accounts for roughly ${loc.demand.agricultureSharePct}% of total demand. These are district-level demonstration indicators meant to guide calm local conversations—not exact village readings.`,
+        hi: `${loc.district.hi} में सामान्यतः लगभग ${loc.rainfall.normalAnnualMm} मिमी वार्षिक वर्षा होती है, जिसका ${loc.rainfall.monsoonSharePct}% मानसून के दौरान बरसता है। संदर्भ संकेतकों के अनुसार भूजल स्थिति '${formatStressLabel(loc.groundwater.stressCategory).hi}' श्रेणी में है (अनुमानित निकासी ${loc.groundwater.extractionStagePct}%), और कुल जल माँग का लगभग ${loc.demand.agricultureSharePct}% कृषि में उपयोग होता है। ये ज़िला-स्तरीय प्रदर्शन संकेतक हैं, गाँव के सटीक माप नहीं।`,
+      };
 
   const ruleTrace: LocalizedText[] = [
     {
@@ -340,6 +347,22 @@ export function analyseLocationWater(loc: LocationProfile): WaterAnalysisResult 
       industrialDemandSharePct: loc.demand.industrialSharePct,
       dominantCrops: loc.demand.dominantCrops.en,
       nearbySurfaceWaterCount: loc.surfaceWater.length,
+      ...(loc.jalBoardMetrics
+        ? {
+            jalBoardMetrics: {
+              zone: loc.jalBoardMetrics.zoneLabel.en,
+              supplyMld: loc.jalBoardMetrics.waterSupplyMld,
+              demandMld: loc.jalBoardMetrics.demandMld,
+              pipedCoveragePct: loc.jalBoardMetrics.pipedCoveragePct,
+              unaccountedWaterPct: loc.jalBoardMetrics.unaccountedWaterPct,
+              treatmentSource: loc.jalBoardMetrics.treatmentSource.en,
+              tankerDependence: loc.jalBoardMetrics.tankerDependence,
+              primaryChallenge: loc.jalBoardMetrics.primaryChallenge.en,
+              rwhMandateNote: loc.jalBoardMetrics.rwhMandateNote.en,
+              stpReuseNote: loc.jalBoardMetrics.stpReuseNote.en,
+            },
+          }
+        : {}),
     },
   };
 }

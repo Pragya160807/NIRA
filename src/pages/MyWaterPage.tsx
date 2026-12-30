@@ -18,11 +18,13 @@ import {
 import {
   ArrowRight,
   BookOpen,
+  Building2,
   Check,
   ChevronDown,
   CloudRain,
   Download,
   Droplets,
+  Phone,
   RefreshCw,
   Waves,
 } from 'lucide-react';
@@ -39,6 +41,8 @@ import {
 } from '../utils/offlineCache';
 import { SKETCH_ASSETS } from '../components/SketchMotifs';
 import { DataProvenanceNote } from '../components/DataProvenanceNote';
+import { DjbTankerTracker } from '../components/DjbTankerTracker';
+import { RooftopRwhCalculator } from '../components/RooftopRwhCalculator';
 import { ListenButton } from '../components/VoiceControls';
 
 export const MyWaterPage: React.FC = () => {
@@ -63,6 +67,37 @@ export const MyWaterPage: React.FC = () => {
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+
+  // Interactive placard accordion states (calm by default, expand on tap)
+  const [openOverview, setOpenOverview] = useState(false);
+  const [openDims, setOpenDims] = useState<Record<string, boolean>>({});
+  const [openSection, setOpenSection] = useState<Record<string, boolean>>({
+    opportunities: false,
+    watchouts: false,
+    trace: false,
+  });
+
+  const toggleDim = (key: string) =>
+    setOpenDims((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const toggleSection = (key: string) =>
+    setOpenSection((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const allDimsOpen =
+    analysis.dimensions.length > 0 &&
+    analysis.dimensions.every((d) => Boolean(openDims[d.key]));
+
+  const toggleAllDims = () => {
+    if (allDimsOpen) {
+      setOpenDims({});
+    } else {
+      const next: Record<string, boolean> = {};
+      analysis.dimensions.forEach((d) => {
+        next[d.key] = true;
+      });
+      setOpenDims(next);
+    }
+  };
 
   const refreshCachedMeta = (locId: string) => {
     const existing = getCachedProfile(locId);
@@ -130,6 +165,9 @@ export const MyWaterPage: React.FC = () => {
     const cached = getCachedProfile(location.id);
     setAiText(cached?.aiSummary?.[language] ?? null);
     setAiError(null);
+    setOpenOverview(false);
+    setOpenDims({});
+    setOpenSection({ opportunities: false, watchouts: false, trace: false });
     refreshCachedMeta(location.id);
     fetchLiveRainfall(location.id, location.lat, location.lng);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,106 +349,293 @@ export const MyWaterPage: React.FC = () => {
         )}
       </div>
 
-      {/* E. OVERALL WATER SITUATION (first for quick human understanding) */}
-      <section className="sketch-card p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="space-y-1.5 max-w-3xl">
-            <h2 className="font-display text-2xl font-semibold text-[#263F46]">
-              {t.myWater.overallTitle}
-            </h2>
-            <p className="text-base font-medium text-[#287C91]">{analysis.headline[language]}</p>
+      {/* E. OVERALL WATER SITUATION — calm interactive placards with downward arrows */}
+      <section className="space-y-4">
+        {/* Top summary banner */}
+        <div className="sketch-card p-6 sm:p-7 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="space-y-1.5 max-w-3xl">
+              <h2 className="font-display text-2xl sm:text-[26px] font-bold text-[#263F46]">
+                {t.myWater.overallTitle}
+              </h2>
+              <p className="text-sm sm:text-base font-medium text-[#287C91] leading-snug">
+                {analysis.headline[language]}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <ListenButton
+                id={`overall-${location.id}`}
+                title={t.myWater.overallTitle}
+                text={summaryListenText}
+              />
+            </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <ListenButton
-              id={`overall-${location.id}`}
-              title={t.myWater.overallTitle}
-              text={summaryListenText}
-            />
+
+          {/* Collapsible full overview paragraph */}
+          <div className="pt-3 border-t border-dashed border-[#C8DFDD]">
+            <button
+              type="button"
+              onClick={() => setOpenOverview((v) => !v)}
+              aria-expanded={openOverview}
+              className="w-full flex items-center justify-between gap-3 text-left py-1 cursor-pointer group"
+            >
+              <span className="text-xs sm:text-sm font-semibold text-[#263F46] group-hover:text-[#287C91] transition-colors">
+                {openOverview
+                  ? language === 'hi'
+                    ? 'विस्तृत सारांश छिपाएँ'
+                    : 'Hide full overview'
+                  : language === 'hi'
+                    ? 'विस्तृत सारांश पढ़ने के लिए खोलें'
+                    : 'Read full overview'}
+              </span>
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#DCEFEB]/70 border border-[#C8DFDD] text-[#287C91] shrink-0">
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openOverview ? 'rotate-180' : ''
+                  }`}
+                />
+              </span>
+            </button>
+            {openOverview && (
+              <p className="mt-3 text-sm sm:text-[15px] text-[#4C6870] leading-relaxed max-w-4xl">
+                {analysis.overviewParagraph[language]}
+              </p>
+            )}
           </div>
         </div>
 
-        <p className="text-sm sm:text-base text-[#4C6870] leading-relaxed max-w-4xl">
-          {analysis.overviewParagraph[language]}
-        </p>
+        {/* Section header + Expand/Collapse all control for indicator placards */}
+        <div className="flex items-center justify-between gap-3 px-1 pt-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#4C6870]">
+            {language === 'hi'
+              ? 'मुख्य संकेतक (विवरण देखने हेतु टैप करें)'
+              : 'Key Indicators — tap any card to expand'}
+          </p>
+          <button
+            type="button"
+            onClick={toggleAllDims}
+            className="text-xs font-semibold text-[#287C91] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {allDimsOpen
+              ? language === 'hi'
+                ? 'सभी बंद करें'
+                : 'Collapse all'
+              : language === 'hi'
+                ? 'सभी खोलें'
+                : 'Expand all'}
+          </button>
+        </div>
 
-        {/* 6 Clear Dimensions */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5 pt-4 border-t border-[#DCEFEB]">
+        {/* 6 Interactive Expandable Placards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
           {analysis.dimensions.map((dim) => {
-            const tone =
+            const isOpen = Boolean(openDims[dim.key]);
+            const badgeCls =
               dim.level === 'low'
-                ? 'text-[#4E724C]'
+                ? 'bg-[#9DBB9A]/25 text-[#263F46] border-[#4E724C]/45'
                 : dim.level === 'moderate'
-                  ? 'text-[#287C91]'
-                  : 'text-[#9A5F24]';
+                  ? 'bg-[#DCEFEB] text-[#1F6273] border-[#287C91]/45'
+                  : 'bg-[#E9B982]/35 text-[#9A5F24] border-[#9A5F24]/45';
+            const dotCls =
+              dim.level === 'low'
+                ? 'bg-[#4E724C]'
+                : dim.level === 'moderate'
+                  ? 'bg-[#287C91]'
+                  : 'bg-[#9A5F24]';
             return (
-              <div key={dim.key} className="space-y-1">
-                <div className="text-xs text-[#4C6870]">{dim.label[language]}</div>
-                <div className={`text-sm font-semibold ${tone}`}>{dim.levelText[language]}</div>
-                <p className="text-xs text-[#4C6870] leading-relaxed">{dim.note[language]}</p>
+              <div
+                key={dim.key}
+                className={`transition-colors ${
+                  isOpen ? 'sketch-card-aqua' : 'sketch-card-soft hover:bg-[#EDF6F4]/50'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleDim(dim.key)}
+                  aria-expanded={isOpen}
+                  className="w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="text-xs font-semibold text-[#4C6870] truncate">
+                      {dim.label[language]}
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-bold rounded-full border ${badgeCls}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls}`} />
+                      <span>{dim.levelText[language]}</span>
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#C8DFDD] text-[#287C91] shrink-0">
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div className="px-4 pb-4 pt-2.5 border-t border-dashed border-[#C8DFDD] space-y-2">
+                    <p className="text-xs sm:text-[13px] text-[#263F46] leading-relaxed">
+                      {dim.note[language]}
+                    </p>
+                    <p className="text-[11px] text-[#4C6870] leading-snug">
+                      {dim.ruleBasis[language]}
+                    </p>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
 
-        {/* Opportunities & Watchouts */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-[#DCEFEB]">
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-[#263F46]">{t.myWater.opportunitiesTitle}</h3>
-            <ul className="space-y-1.5 text-xs sm:text-sm text-[#4C6870] leading-relaxed list-disc pl-5">
-              {analysis.opportunities.map((op, i) => (
-                <li key={i}>{op[language]}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-[#263F46]">{t.myWater.watchoutsTitle}</h3>
-            <ul className="space-y-1.5 text-xs sm:text-sm text-[#4C6870] leading-relaxed list-disc pl-5">
-              {analysis.watchouts.map((w, i) => (
-                <li key={i}>{w[language]}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Optional Grounded AI Plain-Language Explainer */}
-        <div className="pt-5 border-t border-[#DCEFEB] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-semibold text-[#263F46]">{t.myWater.aiSummaryTitle}</h3>
-              <p className="text-xs text-[#4C6870]">{t.myWater.aiSummaryNote}</p>
-            </div>
+        {/* Clean Collapsible Placards: Opportunities & Watchouts */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+          {/* Opportunities placard */}
+          <div className="sketch-card-soft">
             <button
               type="button"
-              onClick={handleRequestSimpleSummary}
-              disabled={aiLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#287C91] text-[#287C91] hover:bg-[#DCEFEB]/60 transition-colors cursor-pointer disabled:opacity-60"
+              onClick={() => toggleSection('opportunities')}
+              aria-expanded={Boolean(openSection.opportunities)}
+              className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>{aiLoading ? t.actions.loading : t.actions.askSimpleSummary}</span>
-            </button>
-          </div>
-          {aiError && <p className="text-xs text-[#9A5F24]">{aiError}</p>}
-          {aiText && (
-            <div className="bg-[#DCEFEB]/45 border border-[#C8DFDD] rounded-xl p-4 space-y-2.5">
-              <div className="text-sm text-[#263F46] leading-relaxed whitespace-pre-line">{aiText}</div>
-              <div className="flex justify-end">
-                <ListenButton id={`ai-sum-${location.id}`} title={t.myWater.aiSummaryTitle} text={aiText} />
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#4E724C] shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[#263F46] truncate">
+                    {t.myWater.opportunitiesTitle}
+                  </h3>
+                  <p className="text-[11px] text-[#4C6870]">
+                    {analysis.opportunities.length}{' '}
+                    {language === 'hi' ? 'व्यावहारिक अवसर' : 'key takeaways'}
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#DCEFEB]/60 border border-[#C8DFDD] text-[#287C91] shrink-0">
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openSection.opportunities ? 'rotate-180' : ''
+                  }`}
+                />
+              </span>
+            </button>
+            {openSection.opportunities && (
+              <ul className="px-5 pb-4 pt-3 border-t border-dashed border-[#C8DFDD] space-y-2 text-xs sm:text-sm text-[#4C6870] leading-relaxed list-disc pl-9">
+                {analysis.opportunities.map((op, i) => (
+                  <li key={i}>{op[language]}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Watchouts placard */}
+          <div className="sketch-card-soft">
+            <button
+              type="button"
+              onClick={() => toggleSection('watchouts')}
+              aria-expanded={Boolean(openSection.watchouts)}
+              className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#9A5F24] shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[#263F46] truncate">
+                    {t.myWater.watchoutsTitle}
+                  </h3>
+                  <p className="text-[11px] text-[#4C6870]">
+                    {analysis.watchouts.length}{' '}
+                    {language === 'hi' ? 'सावधानियाँ' : 'important notes'}
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#E9B982]/25 border border-[#E9B982] text-[#9A5F24] shrink-0">
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openSection.watchouts ? 'rotate-180' : ''
+                  }`}
+                />
+              </span>
+            </button>
+            {openSection.watchouts && (
+              <ul className="px-5 pb-4 pt-3 border-t border-dashed border-[#C8DFDD] space-y-2 text-xs sm:text-sm text-[#4C6870] leading-relaxed list-disc pl-9">
+                {analysis.watchouts.map((w, i) => (
+                  <li key={i}>{w[language]}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
 
-        {/* Rule traceability */}
-        <details className="pt-2">
-          <summary className="text-xs font-medium text-[#287C91] cursor-pointer hover:underline">
-            {t.myWater.traceTitle}
-          </summary>
-          <ul className="mt-2.5 space-y-1 text-xs text-[#4C6870] pl-4 list-disc">
-            {analysis.ruleTrace.map((line, i) => (
-              <li key={i}>{line[language]}</li>
-            ))}
-          </ul>
-        </details>
+        {/* Clean Plain-Language Summary (AI) + Reasoning Trace Placards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+          {/* AI Explainer Placard */}
+          <div className="sketch-card-soft p-4 sm:px-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#263F46]">{t.myWater.aiSummaryTitle}</h3>
+                <p className="text-[11px] text-[#4C6870]">{t.myWater.aiSummaryNote}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRequestSimpleSummary}
+                disabled={aiLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#287C91] text-[#287C91] hover:bg-[#DCEFEB]/60 transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{aiLoading ? t.actions.loading : t.actions.askSimpleSummary}</span>
+              </button>
+            </div>
+            {aiError && <p className="text-xs text-[#9A5F24]">{aiError}</p>}
+            {aiText && (
+              <div className="bg-[#DCEFEB]/45 border border-[#C8DFDD] rounded-xl p-3.5 space-y-2">
+                <div className="text-xs sm:text-sm text-[#263F46] leading-relaxed whitespace-pre-line">
+                  {aiText}
+                </div>
+                <div className="flex justify-end">
+                  <ListenButton
+                    id={`ai-sum-${location.id}`}
+                    title={t.myWater.aiSummaryTitle}
+                    text={aiText}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Reasoning Trace Placard */}
+          <div className="sketch-card-soft">
+            <button
+              type="button"
+              onClick={() => toggleSection('trace')}
+              aria-expanded={Boolean(openSection.trace)}
+              className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#263F46]">{t.myWater.traceTitle}</h3>
+                <p className="text-[11px] text-[#4C6870]">
+                  {language === 'hi'
+                    ? 'नियम और आधार देखने के लिए खोलें'
+                    : 'Tap to inspect the rules behind this summary'}
+                </p>
+              </div>
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#DCEFEB]/60 border border-[#C8DFDD] text-[#287C91] shrink-0">
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openSection.trace ? 'rotate-180' : ''
+                  }`}
+                />
+              </span>
+            </button>
+            {openSection.trace && (
+              <ul className="px-5 pb-4 pt-3 border-t border-dashed border-[#C8DFDD] space-y-1.5 text-xs text-[#4C6870] pl-9 list-disc leading-relaxed">
+                {analysis.ruleTrace.map((line, i) => (
+                  <li key={i}>{line[language]}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </section>
 
       {/* A. RAINFALL CARD */}
@@ -716,6 +941,181 @@ export const MyWaterPage: React.FC = () => {
           text={`${location.groundwater.observationDate} · ${location.groundwater.coverageNote[language]}`}
         />
       </section>
+
+      {/* Delhi Jal Board Zone Metrics (shown only for Delhi NCT zones) */}
+      {location.jalBoardMetrics && (() => {
+        const djb = location.jalBoardMetrics;
+        const supplyRatio = Math.min(100, Math.round((djb.waterSupplyMld / djb.demandMld) * 100));
+        const shortfallMld = Math.max(0, djb.demandMld - djb.waterSupplyMld);
+        const tankerLabel =
+          djb.tankerDependence === 'high'
+            ? language === 'hi'
+              ? 'अधिक'
+              : 'High'
+            : djb.tankerDependence === 'moderate'
+              ? language === 'hi'
+                ? 'मध्यम'
+                : 'Moderate'
+              : language === 'hi'
+                ? 'कम'
+                : 'Low';
+        const tankerTone =
+          djb.tankerDependence === 'high'
+            ? 'text-[#9A5F24] bg-[#E9B982]/30 border-[#9A5F24]/50'
+            : djb.tankerDependence === 'moderate'
+              ? 'text-[#1F6273] bg-[#DCEFEB] border-[#287C91]/50'
+              : 'text-[#4E724C] bg-[#9DBB9A]/25 border-[#4E724C]/50';
+
+        return (
+          <section className="sketch-card-aqua p-6 sm:p-7 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-[#287C91]">
+                  <Building2 className="w-5 h-5" strokeWidth={1.9} />
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-[#263F46]">
+                    {language === 'hi' ? 'दिल्ली जल बोर्ड (DJB) ज़ोन संकेतक' : 'Delhi Jal Board (DJB) Zone Metrics'}
+                  </h2>
+                </div>
+                <p className="text-xs sm:text-sm text-[#4C6870]">{djb.zoneLabel[language]}</p>
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border-[1.6px] border-[#263F46] text-xs font-bold text-[#263F46] tabular-nums">
+                <Phone className="w-3.5 h-3.5 text-[#287C91]" />
+                <span>{language === 'hi' ? `DJB हेल्पलाइन: ${djb.helpline}` : `DJB Helpline: ${djb.helpline}`}</span>
+              </div>
+            </div>
+
+            {/* Key KPI strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="sketch-card-soft p-3.5 space-y-1">
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'जलापूर्ति बनाम माँग' : 'Supply vs Demand'}
+                </div>
+                <div className="font-display text-lg font-bold text-[#263F46] tabular-nums">
+                  {djb.waterSupplyMld} / {djb.demandMld} <span className="text-xs font-medium text-[#4C6870]">MLD</span>
+                </div>
+                <div className="text-[11px] text-[#9A5F24] font-medium tabular-nums">
+                  {shortfallMld > 0
+                    ? language === 'hi'
+                      ? `~${shortfallMld} MLD अंतर`
+                      : `~${shortfallMld} MLD gap`
+                    : language === 'hi'
+                      ? 'संतुलित'
+                      : 'Balanced'}
+                </div>
+              </div>
+
+              <div className="sketch-card-soft p-3.5 space-y-1">
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'पाइपलाइन कवरेज' : 'Piped Coverage'}
+                </div>
+                <div className="font-display text-lg font-bold text-[#287C91] tabular-nums">
+                  {djb.pipedCoveragePct}%
+                </div>
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'आनुमानिक ज़ोन औसत' : 'Est. zone network'}
+                </div>
+              </div>
+
+              <div className="sketch-card-soft p-3.5 space-y-1">
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'रिसाव / अप्राप्त जल (NRW)' : 'Leakage / NRW'}
+                </div>
+                <div className="font-display text-lg font-bold text-[#9A5F24] tabular-nums">
+                  ~{djb.unaccountedWaterPct}%
+                </div>
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'बचत की मुख्य संभावना' : 'Key saving lever'}
+                </div>
+              </div>
+
+              <div className="sketch-card-soft p-3.5 space-y-1">
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'टैंकर निर्भरता' : 'Tanker Dependence'}
+                </div>
+                <div className="pt-0.5">
+                  <span className={`inline-block px-2.5 py-0.5 text-xs font-bold rounded-full border ${tankerTone}`}>
+                    {tankerLabel}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[#4C6870]">
+                  {language === 'hi' ? 'गर्मियों के चरम में' : 'Peak summer pattern'}
+                </div>
+              </div>
+            </div>
+
+            {/* Supply vs Demand bar */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-[#4C6870]">
+                <span className="font-medium text-[#263F46]">
+                  {language === 'hi' ? 'दैनिक आवश्यकता की पूर्ति' : 'Share of daily demand met by supply'}
+                </span>
+                <span className="font-mono font-semibold text-[#287C91] tabular-nums">{supplyRatio}%</span>
+              </div>
+              <div className="h-3.5 w-full rounded-full bg-white border-[1.6px] border-[#263F46] overflow-hidden">
+                <div
+                  className="h-full bg-[#287C91] transition-all duration-500"
+                  style={{ width: `${supplyRatio}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Operational notes grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed text-[#4C6870] pt-1">
+              <div className="sketch-card-soft p-4 space-y-2">
+                <p>
+                  <strong className="text-[#263F46]">
+                    {language === 'hi' ? 'जल शोधन स्रोत:' : 'Treatment source:'}
+                  </strong>{' '}
+                  {djb.treatmentSource[language]}
+                </p>
+                <p>
+                  <strong className="text-[#263F46]">
+                    {language === 'hi' ? 'आपूर्ति समय:' : 'Supply schedule:'}
+                  </strong>{' '}
+                  {djb.supplySchedule[language]}
+                </p>
+                <p>
+                  <strong className="text-[#9A5F24]">
+                    {language === 'hi' ? 'मुख्य चुनौती:' : 'Primary challenge:'}
+                  </strong>{' '}
+                  {djb.primaryChallenge[language]}
+                </p>
+              </div>
+              <div className="sketch-card-soft p-4 space-y-2">
+                <p>
+                  <strong className="text-[#263F46]">
+                    {language === 'hi' ? 'एसटीपी शोधित जल उपयोग:' : 'STP treated reuse:'}
+                  </strong>{' '}
+                  {djb.stpReuseNote[language]}
+                </p>
+                <p>
+                  <strong className="text-[#4E724C]">
+                    {language === 'hi' ? 'वर्षा जल संचयन (RWH):' : 'Rainwater harvesting priority:'}
+                  </strong>{' '}
+                  {djb.rwhMandateNote[language]}
+                </p>
+              </div>
+            </div>
+
+            <DataProvenanceNote
+              type="demo"
+              text={
+                language === 'hi'
+                  ? 'यह प्रदर्शन/संदर्भ हेतु अनुमानित दिल्ली जल बोर्ड (DJB) ज़ोन संकेतक हैं। आधिकारिक समय व शिकायत हेतु हेल्पलाइन 1916 या djb.gov.in देखें।'
+                  : 'Indicative DJB-style zone benchmarks modeled for urban water planning. Confirm live ward schedules or register leaks via DJB Helpline 1916.'
+              }
+            />
+          </section>
+        );
+      })()}
+
+      {/* Dedicated DJB Tanker & Piped Supply Schedule Tracker */}
+      {location.stateCode === 'DL' && (
+        <DjbTankerTracker language={language} activeZoneId={location.id} />
+      )}
+
+      {/* Interactive Rooftop Rainwater Harvesting Calculator */}
+      <RooftopRwhCalculator activeLocation={location} />
 
       {/* C. SURFACE WATER & D. WATER DEMAND */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

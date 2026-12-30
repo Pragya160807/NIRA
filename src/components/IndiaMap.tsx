@@ -97,10 +97,12 @@ const HeatmapCircleLayers: React.FC<{
       });
     };
 
+    const radiusFactor = (stateCode: string) => (stateCode === 'DL' ? 0.08 : 1);
+
     if (showRainfall) {
       INDIA_LOCATIONS.forEach((loc) => {
         const mm = loc.rainfall.normalAnnualMm;
-        const maxRadius = 210000 + Math.min(mm, 2400) * 95;
+        const maxRadius = (210000 + Math.min(mm, 2400) * 95) * radiusFactor(loc.stateCode);
         const outer = mm >= 1400 ? '#287C91' : mm >= 850 ? '#6EA8C8' : '#A8C9E2';
         const core = mm >= 1800 ? '#144B59' : mm >= 1000 ? '#1F6273' : mm >= 700 ? '#287C91' : '#6EA8C8';
         const opacity = mm >= 1800 ? 0.52 : mm >= 1000 ? 0.46 : 0.38;
@@ -127,7 +129,13 @@ const HeatmapCircleLayers: React.FC<{
               : cat === 'critical'
                 ? '#C67F36'
                 : '#A94F35';
-        addHeatStack({ lat: loc.lat, lng: loc.lng }, 240000, outer, core, 0.48);
+        addHeatStack(
+          { lat: loc.lat, lng: loc.lng },
+          240000 * radiusFactor(loc.stateCode),
+          outer,
+          core,
+          0.48
+        );
       });
     }
 
@@ -138,7 +146,7 @@ const HeatmapCircleLayers: React.FC<{
           stage >= 120 ? '#E38B6F' : stage >= 85 ? '#E9B982' : stage >= 65 ? '#F0D2A2' : '#9DBB9A';
         const core =
           stage >= 120 ? '#B5482E' : stage >= 85 ? '#C77832' : stage >= 65 ? '#C9984F' : '#5F875B';
-        const maxRadius = 175000 + Math.min(stage, 180) * 1050;
+        const maxRadius = (175000 + Math.min(stage, 180) * 1050) * radiusFactor(loc.stateCode);
         addHeatStack(
           { lat: loc.lat, lng: loc.lng },
           maxRadius,
@@ -152,7 +160,7 @@ const HeatmapCircleLayers: React.FC<{
     if (showAgri) {
       INDIA_LOCATIONS.forEach((loc) => {
         const share = loc.demand.agricultureSharePct;
-        const maxRadius = 155000 + share * 1850;
+        const maxRadius = (155000 + share * 1850) * radiusFactor(loc.stateCode);
         addHeatStack({ lat: loc.lat, lng: loc.lng }, maxRadius, '#9DBB9A', '#4E724C', 0.42);
       });
     }
@@ -163,13 +171,13 @@ const HeatmapCircleLayers: React.FC<{
     };
   }, [map, showRainfall, showGroundwater, showStress, showAgri]);
 
-  // Smooth pan to selected location
+  // Smooth pan to selected location (closer zoom for Delhi administrative zones)
   useEffect(() => {
     if (!map || !focusSelected) return;
     const target = INDIA_LOCATIONS.find((l) => l.id === selectedLocationId);
     if (target) {
       map.panTo({ lat: target.lat, lng: target.lng });
-      map.setZoom(8);
+      map.setZoom(target.stateCode === 'DL' ? 11 : 8);
     }
   }, [map, focusSelected, selectedLocationId]);
 

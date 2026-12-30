@@ -71,7 +71,12 @@ export const LocationModal: React.FC = () => {
         loc.district.en.toLowerCase().includes(q) ||
         loc.district.hi.toLowerCase().includes(q) ||
         loc.state.en.toLowerCase().includes(q) ||
-        loc.state.hi.toLowerCase().includes(q)
+        loc.state.hi.toLowerCase().includes(q) ||
+        (loc.jalBoardMetrics &&
+          ('jal board'.includes(q) ||
+            'djb'.includes(q) ||
+            loc.jalBoardMetrics.zoneLabel.en.toLowerCase().includes(q) ||
+            loc.jalBoardMetrics.zoneLabel.hi.toLowerCase().includes(q)))
       ) {
         results.push({
           label: `${loc.district[language]}`,
@@ -228,6 +233,44 @@ export const LocationModal: React.FC = () => {
             )}
           </div>
 
+          {/* Quick-pick Delhi Administrative Zones */}
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#287C91]">
+              {language === 'hi' ? 'दिल्ली ज़ोन (जल बोर्ड सहित)' : 'Delhi Zones (with Jal Board Metrics)'}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {INDIA_LOCATIONS.filter((l) => l.stateCode === 'DL').map((dl) => {
+                const active = draftLocId === dl.id;
+                const shortName =
+                  dl.id === 'dl-dwarka'
+                    ? language === 'hi'
+                      ? 'द्वारका'
+                      : 'Dwarka'
+                    : dl.district[language];
+                return (
+                  <button
+                    key={dl.id}
+                    type="button"
+                    onClick={() => {
+                      setDraftStateCode('DL');
+                      setDraftLocId(dl.id);
+                      setDraftBlockId('');
+                      setDraftVillageId('');
+                      setQuery('');
+                    }}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#287C91] text-[#F7FBFA] border-[#263F46]'
+                        : 'bg-white text-[#263F46] border-[#C8DFDD] hover:bg-[#DCEFEB]'
+                    }`}
+                  >
+                    {shortName}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Cascading dropdowns */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block">
@@ -249,7 +292,11 @@ export const LocationModal: React.FC = () => {
 
             <label className="block">
               <span className="block text-xs font-medium text-[#4C6870] mb-1.5">
-                {t.locationModal.districtLabel}
+                {draftStateCode === 'DL'
+                  ? language === 'hi'
+                    ? 'प्रशासनिक ज़ोन'
+                    : 'Administrative Zone'
+                  : t.locationModal.districtLabel}
               </span>
               <select
                 value={draftLocId}
@@ -266,7 +313,11 @@ export const LocationModal: React.FC = () => {
 
             <label className="block">
               <span className="block text-xs font-medium text-[#4C6870] mb-1.5">
-                {t.locationModal.blockLabel}
+                {draftStateCode === 'DL'
+                  ? language === 'hi'
+                    ? 'उप-क्षेत्र / बेल्ट'
+                    : 'Sub-zone / Belt'
+                  : t.locationModal.blockLabel}
               </span>
               <select
                 value={draftBlockId}
@@ -287,7 +338,11 @@ export const LocationModal: React.FC = () => {
 
             <label className="block">
               <span className="block text-xs font-medium text-[#4C6870] mb-1.5">
-                {t.locationModal.villageLabel}
+                {draftStateCode === 'DL'
+                  ? language === 'hi'
+                    ? 'कॉलोनी / वार्ड / गाँव'
+                    : 'Locality / Ward / Village'
+                  : t.locationModal.villageLabel}
               </span>
               <select
                 value={draftVillageId}
