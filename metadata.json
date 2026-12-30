@@ -1,0 +1,6 @@
+{
+  "name": "JalSathi",
+  "description": "Smart water intelligence and solutions platform helping Indian communities understand local water conditions and discover practical conservation actions.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
